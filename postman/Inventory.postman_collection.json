@@ -1,0 +1,91 @@
+{
+  "info": {
+    "name": "LuxeRetail Inventory — Local Demo",
+    "description": "Send the requests in order. Use a fresh location ID for each complete demo on the same database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8083"},
+    {"key": "locationId", "value": "CMB-01"},
+    {"key": "sku", "value": "PHONE-001"},
+    {"key": "holdOrder", "value": "ORDER-001"},
+    {"key": "saleOrder", "value": "ORDER-002"}
+  ],
+  "item": [
+    {
+      "name": "1. Check Spring Boot and DynamoDB health",
+      "request": {"method": "GET", "url": "{{baseUrl}}/actuator/health"}
+    },
+    {
+      "name": "2. Create the warehouse",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/inventory/locations/{{locationId}}",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\n  \"name\": \"Colombo Warehouse\",\n  \"countryCode\": \"LK\",\n  \"timezone\": \"Asia/Colombo\"\n}", "options": {"raw": {"language": "json"}}}
+      }
+    },
+    {
+      "name": "3. Add five units",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/inventory/stock/{{sku}}/{{locationId}}",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\n  \"onHandQty\": 5,\n  \"expectedVersion\": 0\n}", "options": {"raw": {"language": "json"}}}
+      }
+    },
+    {
+      "name": "4. Reserve two units",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/inventory/reserve",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\n  \"orderId\": \"{{holdOrder}}\",\n  \"sku\": \"{{sku}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"quantity\": 2\n}", "options": {"raw": {"language": "json"}}}
+      }
+    },
+    {
+      "name": "5. Read the stock counts",
+      "request": {"method": "GET", "url": "{{baseUrl}}/api/inventory/stock/{{sku}}/{{locationId}}"}
+    },
+    {
+      "name": "6. Release the first order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/inventory/release",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\n  \"orderId\": \"{{holdOrder}}\",\n  \"sku\": \"{{sku}}\",\n  \"locationId\": \"{{locationId}}\"\n}", "options": {"raw": {"language": "json"}}}
+      }
+    },
+    {
+      "name": "7. Reserve two units for a new order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/inventory/reserve",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\n  \"orderId\": \"{{saleOrder}}\",\n  \"sku\": \"{{sku}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"quantity\": 2\n}", "options": {"raw": {"language": "json"}}}
+      }
+    },
+    {
+      "name": "8. Confirm the sale",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/inventory/confirm",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\n  \"orderId\": \"{{saleOrder}}\",\n  \"sku\": \"{{sku}}\",\n  \"locationId\": \"{{locationId}}\"\n}", "options": {"raw": {"language": "json"}}}
+      }
+    },
+    {
+      "name": "9. Read the final stock counts",
+      "request": {"method": "GET", "url": "{{baseUrl}}/api/inventory/stock/{{sku}}/{{locationId}}"}
+    },
+    {
+      "name": "10. Ask for more units than are available (expect 409)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/inventory/reserve",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\n  \"orderId\": \"ORDER-TOO-MANY\",\n  \"sku\": \"{{sku}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"quantity\": 99\n}", "options": {"raw": {"language": "json"}}}
+      }
+    }
+  ]
+}
