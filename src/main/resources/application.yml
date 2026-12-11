@@ -5,6 +5,12 @@ spring:
     default: local
     group:
       docker: local
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+  mvc:
+    problemdetails:
+      enabled: true
 server:
   port: 8083
 management:
@@ -16,3 +22,34 @@ management:
     health:
       probes:
         enabled: true
+inventory:
+  default-location: ${INVENTORY_DEFAULT_LOCATION:CMB-01}
+  dynamodb:
+    region: ${AWS_REGION:us-east-1}
+    locations-table: ${INVENTORY_LOCATIONS_TABLE:inventory_locations}
+    stock-table: ${INVENTORY_STOCK_TABLE:stock}
+    reservations-table: ${INVENTORY_RESERVATIONS_TABLE:stock_reservations}
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+server:
+  address: 127.0.0.1
+management:
+  endpoint:
+    health:
+      show-components: always
+inventory:
+  dynamodb:
+    endpoint: ${DYNAMODB_ENDPOINT:http://127.0.0.1:8000}
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+server:
+  address: 0.0.0.0
+inventory:
+  dynamodb:
+    endpoint: ${DYNAMODB_ENDPOINT:http://dynamodb:8000}
