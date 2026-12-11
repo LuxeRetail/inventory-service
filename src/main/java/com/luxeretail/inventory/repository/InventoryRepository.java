@@ -1,7 +1,9 @@
 package com.luxeretail.inventory.repository;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -9,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import com.luxeretail.inventory.config.DynamoDbSettings;
 import com.luxeretail.inventory.model.Location;
+import com.luxeretail.inventory.model.OrderReservation;
 import com.luxeretail.inventory.model.Reservation;
 import com.luxeretail.inventory.model.Stock;
 
@@ -22,6 +25,7 @@ import software.amazon.awssdk.services.dynamodb.model.Update;
 
 @Repository
 public class InventoryRepository {
+    private static final String ORDER_RESERVATION = "ORDER_RESERVATION";
     private final DynamoDbClient client;
     private final DynamoDbSettings tables;
 
@@ -96,10 +100,54 @@ public class InventoryRepository {
         return transact(TransactWriteItem.builder().update(update).build(), stock, expectedVersion);
     }
 
+    public Optional<OrderReservation> findOrderReservation(String id) {
+        var item = read(tables.reservationsTable(), orderReservationKey(id));
+        if (item.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<String, Integer> items = new HashMap<>();
+        item.get("items").m().forEach((sku, quantity) -> items.put(sku, Integer.parseInt(quantity.n())));
+        return Optional.of(new OrderReservation(id, item.get("source_order_id").s(), item.get("location_id").s(),
+                Map.copyOf(items), Reservation.Status.valueOf(item.get("status").s())));
+    }
+
+    public boolean createOrderReservation(OrderReservation reservation, List<Stock> updatedStock) {
+        Map<String, AttributeValue> items = new HashMap<>();
+        reservation.items().forEach((sku, quantity) -> items.put(sku, number(quantity)));
+        var record = new HashMap<>(orderReservationKey(reservation.id()));
+        record.putAll(Map.of("source_order_id", text(reservation.orderId()), "location_id", text(reservation.locationId()),
+                "items", AttributeValue.fromM(items), "status", text(reservation.status().name())));
+        var put = Put.builder().tableName(tables.reservationsTable()).item(record)
+                .conditionExpression("attribute_not_exists(order_id)").build();
+        return transact(TransactWriteItem.builder().put(put).build(), updatedStock);
+    }
+
+    public boolean releaseOrderReservation(String id, List<Stock> updatedStock) {
+        var update = Update.builder().tableName(tables.reservationsTable()).key(orderReservationKey(id))
+                .conditionExpression("#status = :reserved").updateExpression("SET #status = :released")
+                .expressionAttributeNames(Map.of("#status", "status"))
+                .expressionAttributeValues(Map.of(":reserved", text(Reservation.Status.RESERVED.name()),
+                        ":released", text(Reservation.Status.RELEASED.name()))).build();
+        return transact(TransactWriteItem.builder().update(update).build(), updatedStock);
+    }
+
     private boolean transact(TransactWriteItem reservation, Stock stock, long expectedVersion) {
         var update = TransactWriteItem.builder().update(stockWrite(stock, expectedVersion)).build();
+        return transact(List.of(reservation, update));
+    }
+
+    private boolean transact(TransactWriteItem reservation, List<Stock> stock) {
+        var writes = new ArrayList<TransactWriteItem>(stock.size() + 1);
+        writes.add(reservation);
+        for (Stock updated : stock) {
+            writes.add(TransactWriteItem.builder().update(stockWrite(updated, updated.version() - 1)).build());
+        }
+        return transact(writes);
+    }
+
+    private boolean transact(List<TransactWriteItem> writes) {
         try {
-            client.transactWriteItems(transaction -> transaction.transactItems(reservation, update));
+            client.transactWriteItems(transaction -> transaction.transactItems(writes));
             return true;
         } catch (TransactionCanceledException failure) {
             var reasons = failure.cancellationReasons();
@@ -133,6 +181,10 @@ public class InventoryRepository {
 
     private static Map<String, AttributeValue> reservationKey(String orderId, String sku, String locationId) {
         return Map.of("order_id", text(orderId), "location_sku_key", text(locationId + "#" + sku));
+    }
+
+    private static Map<String, AttributeValue> orderReservationKey(String id) {
+        return Map.of("order_id", text("BATCH#" + id), "location_sku_key", text(ORDER_RESERVATION));
     }
 
     private static AttributeValue text(String value) {

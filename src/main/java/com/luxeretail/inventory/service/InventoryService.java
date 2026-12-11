@@ -21,7 +21,7 @@ import com.luxeretail.inventory.repository.InventoryRepository;
 
 @Service
 public class InventoryService {
-    private static final int MAX_ATTEMPTS = 20;
+    static final int MAX_ATTEMPTS = 20;
     private final InventoryRepository repository;
 
     public InventoryService(InventoryRepository repository) {
@@ -129,15 +129,15 @@ public class InventoryService {
         return reservation;
     }
 
-    private static ResponseStatusException conflict(String message) {
+    static ResponseStatusException conflict(String message) {
         return new ResponseStatusException(CONFLICT, message);
     }
 
-    private static ResponseStatusException busy() {
+    static ResponseStatusException busy() {
         return new ResponseStatusException(SERVICE_UNAVAILABLE, "Inventory is busy. Retry with the same request.");
     }
 
-    private static void pause() {
+    static void pause() {
         try {
             Thread.sleep(ThreadLocalRandom.current().nextInt(2, 21));
         } catch (InterruptedException interrupted) {

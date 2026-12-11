@@ -1,31 +1,40 @@
 # LuxeRetail Inventory Service
 
-Spring Boot service for warehouse stock and order reservations. It tracks stock by SKU and location and supports reserving, confirming, and releasing units.
+Inventory tracks stock by SKU and warehouse. The team checkout runs through the gateway. Order calls Inventory to hold stock when a customer checks out and to return it if the order is cancelled.
 
-## Run locally
+## Test a checkout in Postman
 
-Start Docker Desktop. From `inventory-service`, run the following with Java 17 or newer and Maven installed.
+Import the [Postman collection](postman/Inventory.postman_collection.json) and open **Checkout (Order + Inventory)**. The collection uses the gateway at `http://localhost:8080` by default. Set `checkoutBaseUrl` in the collection variables if your gateway uses another port.
+
+1. **Check available stock.** The demo uses `SKU1` in warehouse `CMB-01`. Start with five units.
+2. **Create an order for two units.** Expect `201 Created` and `RESERVED`. Copy the `orderId` from the response to the `checkoutOrderId` collection variable. Send **Check available stock** again. You should see three units available.
+3. **Cancel the order.** Expect `CANCELLED`. Send **Check available stock** again. You should see five units available.
+
+### Start the team stack on a fresh checkout
+
+Use the latest Order and infrastructure repos and an Inventory checkout that includes the Order integration. From `infrastructure-service` in PowerShell, run the following with Docker Desktop open.
+
+```powershell
+$env:INVENTORY_MODE = 'http'
+docker compose up -d --build
+```
+
+To add demo stock to a fresh database, set `baseUrl` in the same collection to `http://localhost:8080` and `sku` to `SKU1`. In **Inventory only**, send **2. Create the warehouse** and **3. Add five units**. Then return to **Checkout (Order + Inventory)**.
+
+## Run Inventory by itself
+
+From `inventory-service`, with Docker Desktop, Java 17 or newer, and Maven installed:
 
 ```powershell
 docker compose -f ../infrastructure-service/compose.yaml up -d dynamodb
 mvn spring-boot:run
 ```
 
-You can also run `InventoryServiceApplication` from IntelliJ. Inventory listens on port `8083` and creates its tables in DynamoDB Local on port `8000`. Set `DYNAMODB_ENDPOINT` if you use a different database port. The team's local database runs in memory and clears when it stops.
+Inventory listens on port `8083`. In Postman, use `baseUrl = http://localhost:8083` and open **Inventory only**. Health is available at `/actuator/health`. The local database is in memory and clears when it stops.
 
-## Try it in Postman
+## Order API contract
 
-Import the [Inventory Postman collection](postman/Inventory.postman_collection.json) and send the requests in order.
-
-1. **Health** returns HTTP `200` with `components.dynamoDb.status` set to `UP`.
-2. **Reserve** holds two of five units. Retrying the request leaves three units available. **Release** brings availability back to five.
-3. **Confirm** completes a separate two-unit sale, leaving three units on hand. The final request asks for more than is available and returns `409 Conflict`.
-
-To repeat the demo on the same database, use a new `locationId` such as `CMB-02` in the collection variables.
-
-## API notes for the team
-
-- The gateway forwards `/api/inventory/**` to Inventory. Use `GET /actuator/health` directly or `GET /health/inventory-service` through the gateway.
-- Order sends `orderId`, `sku`, and `locationId` to `/api/inventory/reserve`, `/api/inventory/confirm`, and `/api/inventory/release`. Reserve also takes a positive `quantity`. Retrying reserve returns the existing reservation and its current status. Order explicitly confirms or releases each hold.
-- The current SKU rule is 1–64 case-sensitive characters. Start with an ASCII letter or digit. The rest can also include `.`, `_`, or `-`. For example, `PHONE-001`.
-- When setting stock, use `expectedVersion: 0` for a new stock record or the current `version` from the stock lookup for an update.
+- Order uses `INVENTORY_MODE=http`. Its Inventory base URL is `http://inventory-service:8083` in Compose or `http://localhost:8083` if both services run directly on the laptop.
+- `POST /api/inventory/reservations` takes `orderId`, `idempotencyKey`, and `items` with `sku` and `quantity`. It holds all requested items together and returns a `reservationId`. Retrying the same request returns the same ID. If an item is unavailable, Inventory returns `409` and no stock is held.
+- `POST /api/inventory/reservations/{reservationId}/release` returns the held units. The whole cart uses `INVENTORY_DEFAULT_LOCATION`, which defaults to `CMB-01`. Automatic expiry and payment finalization are outside the current checkout demo.
+- SKUs are case-sensitive. Use 1–64 characters, starting with an ASCII letter or digit. The remaining characters can also include `.`, `_`, or `-`. Use `expectedVersion: 0` to create a stock record or the current `version` to update it.

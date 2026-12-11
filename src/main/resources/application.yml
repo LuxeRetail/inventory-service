@@ -23,6 +23,7 @@ management:
       probes:
         enabled: true
 inventory:
+  default-location: ${INVENTORY_DEFAULT_LOCATION:CMB-01}
   dynamodb:
     region: ${AWS_REGION:us-east-1}
     locations-table: ${INVENTORY_LOCATIONS_TABLE:inventory_locations}
