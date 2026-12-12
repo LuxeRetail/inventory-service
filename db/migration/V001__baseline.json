@@ -1,0 +1,65 @@
+{
+  "tables": [
+    {
+      "TableName": "inventory_locations",
+      "KeySchema": [
+        {
+          "AttributeName": "location_id",
+          "KeyType": "HASH"
+        }
+      ],
+      "AttributeDefinitions": [
+        {
+          "AttributeName": "location_id",
+          "AttributeType": "S"
+        }
+      ]
+    },
+    {
+      "TableName": "stock",
+      "KeySchema": [
+        {
+          "AttributeName": "sku",
+          "KeyType": "HASH"
+        },
+        {
+          "AttributeName": "location_id",
+          "KeyType": "RANGE"
+        }
+      ],
+      "AttributeDefinitions": [
+        {
+          "AttributeName": "sku",
+          "AttributeType": "S"
+        },
+        {
+          "AttributeName": "location_id",
+          "AttributeType": "S"
+        }
+      ]
+    },
+    {
+      "TableName": "stock_reservations",
+      "KeySchema": [
+        {
+          "AttributeName": "order_id",
+          "KeyType": "HASH"
+        },
+        {
+          "AttributeName": "location_sku_key",
+          "KeyType": "RANGE"
+        }
+      ],
+      "AttributeDefinitions": [
+        {
+          "AttributeName": "order_id",
+          "AttributeType": "S"
+        },
+        {
+          "AttributeName": "location_sku_key",
+          "AttributeType": "S"
+        }
+      ]
+    }
+  ]
+}

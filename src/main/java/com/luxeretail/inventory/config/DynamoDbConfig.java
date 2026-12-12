@@ -42,6 +42,7 @@ class DynamoDbConfig {
 
     @Bean
     @Profile("local")
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.dynamodb.auto-create-tables", havingValue = "true")
     ApplicationRunner createLocalTables(DynamoDbClient client, DynamoDbSettings settings) {
         return args -> {
             createTable(client, settings.locationsTable(), List.of(key("location_id", KeyType.HASH)));
