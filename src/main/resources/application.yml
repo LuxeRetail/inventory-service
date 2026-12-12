@@ -32,6 +32,14 @@ inventory:
 app:
   product:
     base-url: ${PRODUCT_BASE_URL:http://localhost:8082}
+  security:
+    mode: ${SECURITY_MODE:cognito}
+    cognito:
+      issuer-uri: ${COGNITO_ISSUER_URI:}
+      client-id: ${COGNITO_CLIENT_ID:}
+      m2m-client-id: ${COGNITO_M2M_CLIENT_ID:}
+    local-jwt:
+      secret: ${LOCAL_JWT_SECRET:}
 
 ---
 spring:
@@ -47,6 +55,11 @@ management:
 inventory:
   dynamodb:
     endpoint: ${DYNAMODB_ENDPOINT:http://127.0.0.1:8003}
+app:
+  security:
+    mode: local
+    local-jwt:
+      secret: ${LOCAL_JWT_SECRET:luxe-retail-local-dev-jwt-secret-key-min-32-chars!!}
 ---
 spring:
   config:

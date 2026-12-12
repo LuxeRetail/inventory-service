@@ -1,0 +1,9 @@
+app:
+  product:
+    base-url: ${PRODUCT_BASE_URL}
+  security:
+    mode: cognito
+    cognito:
+      issuer-uri: ${COGNITO_ISSUER_URI}
+      client-id: ${COGNITO_CLIENT_ID:}
+      m2m-client-id: ${COGNITO_M2M_CLIENT_ID}
