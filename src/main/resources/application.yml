@@ -42,7 +42,7 @@ management:
       show-components: always
 inventory:
   dynamodb:
-    endpoint: ${DYNAMODB_ENDPOINT:http://127.0.0.1:8000}
+    endpoint: ${DYNAMODB_ENDPOINT:http://127.0.0.1:8003}
 ---
 spring:
   config:
@@ -52,4 +52,4 @@ server:
   address: 0.0.0.0
 inventory:
   dynamodb:
-    endpoint: ${DYNAMODB_ENDPOINT:http://dynamodb:8000}
+    endpoint: ${DYNAMODB_ENDPOINT:http://inventory-db:8000}
