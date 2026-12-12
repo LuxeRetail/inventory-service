@@ -29,6 +29,10 @@ inventory:
     locations-table: ${INVENTORY_LOCATIONS_TABLE:inventory_locations}
     stock-table: ${INVENTORY_STOCK_TABLE:stock}
     reservations-table: ${INVENTORY_RESERVATIONS_TABLE:stock_reservations}
+app:
+  product:
+    base-url: ${PRODUCT_BASE_URL:http://localhost:8082}
+
 ---
 spring:
   config:

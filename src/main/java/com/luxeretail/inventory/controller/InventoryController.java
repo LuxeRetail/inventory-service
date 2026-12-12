@@ -63,6 +63,15 @@ public class InventoryController {
 
     record OrderReservationResponse(String reservationId, Reservation.Status status) {}
 
+    record CancelOrderRequest(@NotNull @Pattern(regexp = ID) String orderId,
+                              @NotBlank @Size(max = 255) String idempotencyKey) {}
+
+    @PostMapping("/reservations/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancelOrder(@Valid @RequestBody CancelOrderRequest body) {
+        orderReservations.cancel(body.orderId(), body.idempotencyKey());
+    }
+
     @PutMapping("/locations/{locationId}")
     public Location saveLocation(@PathVariable @Pattern(regexp = ID) String locationId,
                                  @Valid @RequestBody LocationRequest body) {

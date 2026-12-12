@@ -23,9 +23,11 @@ import com.luxeretail.inventory.repository.InventoryRepository;
 public class InventoryService {
     static final int MAX_ATTEMPTS = 20;
     private final InventoryRepository repository;
+    private final com.luxeretail.inventory.catalog.ProductCatalog catalog;
 
-    public InventoryService(InventoryRepository repository) {
+    public InventoryService(InventoryRepository repository, com.luxeretail.inventory.catalog.ProductCatalog catalog) {
         this.repository = repository;
+        this.catalog = catalog;
     }
 
     public Location saveLocation(String id, String name, String countryCode, String timezone) {
@@ -46,6 +48,7 @@ public class InventoryService {
         if (!repository.locationExists(locationId)) {
             throw new ResponseStatusException(NOT_FOUND, "Inventory location was not found.");
         }
+        catalog.requireStockable(sku);
         var current = repository.findStock(sku, locationId);
         long version = current.map(Stock::version).orElse(0L);
         int reserved = current.map(Stock::reservedQty).orElse(0);
@@ -65,6 +68,7 @@ public class InventoryService {
             if (prior.isPresent()) {
                 return matchQuantity(prior.get(), quantity);
             }
+            if (attempt == 0) { catalog.requireSellable(sku); }
             var current = stock(sku, locationId);
             if (current.availableQty() < quantity) {
                 // A duplicate request may have reserved the last units after the first read.

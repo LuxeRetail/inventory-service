@@ -30,11 +30,14 @@ import com.luxeretail.inventory.repository.InventoryRepository;
 public class OrderReservationService {
     private final InventoryRepository repository;
     private final String locationId;
+    private final com.luxeretail.inventory.catalog.ProductCatalog catalog;
 
     public OrderReservationService(InventoryRepository repository,
-                                   @Value("${inventory.default-location}") String locationId) {
+                                   @Value("${inventory.default-location}") String locationId,
+                                   com.luxeretail.inventory.catalog.ProductCatalog catalog) {
         this.repository = repository;
         this.locationId = locationId;
+        this.catalog = catalog;
     }
 
     public record Item(String sku, int quantity) {}
@@ -49,6 +52,7 @@ public class OrderReservationService {
             if (existing.isPresent()) {
                 return replay(existing.get(), orderId, items);
             }
+            if (attempt == 0) { items.keySet().forEach(catalog::requireSellable); }
             var updated = new ArrayList<Stock>(items.size());
             var now = Instant.now();
             for (var item : items.entrySet()) {
@@ -89,6 +93,23 @@ public class OrderReservationService {
                     && repository.releaseOrderReservation(reservationId, updated)) {
                 return;
             }
+            pause();
+        }
+        throw busy();
+    }
+
+    /** A durable tombstone closes the reserve/cancel race even when reserve's response was lost. */
+    public void cancel(String orderId, String key) {
+        String id = reservationId(key);
+        for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+            var existing = repository.findOrderReservation(id);
+            if (existing.isPresent()) {
+                if (!orderId.equals(existing.get().orderId())) { throw conflict("Reservation belongs to another order"); }
+                release(id);
+                return;
+            }
+            var tombstone = new OrderReservation(id, orderId, locationId, Map.of(), Status.RELEASED);
+            if (repository.createOrderReservation(tombstone, List.of())) { return; }
             pause();
         }
         throw busy();

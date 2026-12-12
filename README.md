@@ -42,3 +42,12 @@ When the full Compose stack is running, use the gateway at `http://localhost:808
 - `POST /api/inventory/reservations` takes `orderId`, `idempotencyKey`, and `items` with `sku` and `quantity`. It holds all requested items together and returns a `reservationId`. Retrying the same request returns the same ID. If an item is unavailable, Inventory returns `409` and no stock is held.
 - `POST /api/inventory/reservations/{reservationId}/release` returns the held units. The whole cart uses `INVENTORY_DEFAULT_LOCATION`, which defaults to `CMB-01`. Automatic expiry and payment finalization are outside the current checkout demo.
 - SKUs are case-sensitive. Use 1–64 characters, starting with an ASCII letter or digit. The remaining characters can also include `.`, `_`, or `-`. Use `expectedVersion: 0` to create a stock record or the current `version` to update it.
+
+## Product validation and cancellation safety
+
+Configure `PRODUCT_BASE_URL` for standalone runs. Stock updates require an existing, non-archived
+Product SKU. Initial reservations require a sellable SKU; missing/inactive references never create holds.
+A Product outage returns 503 for new writes. Existing release/confirm operations and replay remain independent
+of Product so compensation still works during outages. `POST /api/inventory/reservations/cancel` accepts
+`orderId` and `idempotencyKey`, releases an existing batch or records a RELEASED marker to block a late reserve.
+The old standalone SKU1 demo requires creating a real Product variant first; use the centralized ordered flow.
