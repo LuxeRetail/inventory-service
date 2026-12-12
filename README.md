@@ -30,7 +30,9 @@ docker compose -f ../infrastructure-service/compose.yaml up -d dynamodb
 mvn spring-boot:run
 ```
 
-Inventory listens on port `8083`. In Postman, use `baseUrl = http://localhost:8083` and open **Inventory only**. Health is available at `/actuator/health`. The local database is in memory and clears when it stops.
+Inventory listens on port `8083`. In Postman, use `baseUrl = http://localhost:8083` and open **Inventory only**. Health is available at `/actuator/health`. Inventory uses DynamoDB Local; Compose stores its database in the `product-dynamodb-data` named volume. Stock, locations and reservations survive service and database restarts. Removing the volume deletes that local data.
+
+When the full Compose stack is running, use the gateway at `http://localhost:8080` for Inventory. Host port `8083` is mapped to Product in Compose, while Inventory's port `8083` is internal to the Docker network.
 
 ## Order API contract
 
