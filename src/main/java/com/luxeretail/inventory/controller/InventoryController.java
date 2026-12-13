@@ -72,6 +72,16 @@ public class InventoryController {
         orderReservations.cancel(body.orderId(), body.idempotencyKey());
     }
 
+    @GetMapping("/locations")
+    public List<Location> locations() {
+        return inventory.locations();
+    }
+
+    @GetMapping("/stock")
+    public List<Stock> allStock() {
+        return inventory.allStock();
+    }
+
     @PutMapping("/locations/{locationId}")
     public Location saveLocation(@PathVariable @Pattern(regexp = ID) String locationId,
                                  @Valid @RequestBody LocationRequest body) {

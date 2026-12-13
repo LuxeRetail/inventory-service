@@ -42,6 +42,27 @@ public class InventoryRepository {
         return location;
     }
 
+    public List<Location> findLocations() {
+        return scan(tables.locationsTable()).stream()
+                .map(item -> new Location(item.get("location_id").s(), item.get("name").s(),
+                        item.get("country_code").s(), item.get("timezone").s(), item.get("status").s()))
+                .toList();
+    }
+
+    public List<Stock> findAllStock() {
+        return scan(tables.stockTable()).stream()
+                .map(item -> new Stock(item.get("sku").s(), item.get("location_id").s(),
+                        Integer.parseInt(item.get("on_hand_qty").n()), Integer.parseInt(item.get("reserved_qty").n()),
+                        Long.parseLong(item.get("version").n()), Instant.parse(item.get("updated_at").s())))
+                .toList();
+    }
+
+    private List<Map<String, AttributeValue>> scan(String table) {
+        var items = new ArrayList<Map<String, AttributeValue>>();
+        client.scanPaginator(request -> request.tableName(table)).items().forEach(items::add);
+        return items;
+    }
+
     public boolean locationExists(String locationId) {
         return !read(tables.locationsTable(), Map.of("location_id", text(locationId))).isEmpty();
     }

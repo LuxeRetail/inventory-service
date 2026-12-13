@@ -39,6 +39,18 @@ public class InventoryService {
         return repository.saveLocation(new Location(id, name, countryCode, timezone, "ACTIVE"));
     }
 
+    public java.util.List<Location> locations() {
+        return repository.findLocations().stream()
+                .sorted(java.util.Comparator.comparing(Location::locationId))
+                .toList();
+    }
+
+    public java.util.List<Stock> allStock() {
+        return repository.findAllStock().stream()
+                .sorted(java.util.Comparator.comparing(Stock::sku).thenComparing(Stock::locationId))
+                .toList();
+    }
+
     public Stock stock(String sku, String locationId) {
         return repository.findStock(sku, locationId).orElseThrow(
                 () -> new ResponseStatusException(NOT_FOUND, "Stock was not configured for this SKU and location."));
