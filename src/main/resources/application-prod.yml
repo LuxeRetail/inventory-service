@@ -1,0 +1,8 @@
+server:
+  address: 0.0.0.0
+inventory:
+  dynamodb:
+    region: ${AWS_REGION}
+app:
+  product:
+    base-url: ${PRODUCT_BASE_URL}
