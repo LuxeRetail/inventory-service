@@ -102,7 +102,7 @@ jobs:
       - name: Apply owned DynamoDB migrations
         run: |
           pip install boto3==1.42.8
-          python .github/scripts/dynamo-migrate.py "$ECS_SERVICE" --region "$AWS_REGION" --migration-dir db/migration
+          python .github/scripts/dynamo-migrate.py "$ECS_SERVICE" --region "$AWS_REGION" --prefix prod_ --migration-dir db/migration
       - name: Deploy and verify new ECS revision
         env:
           IMAGE_URI: ${{ steps.image.outputs.uri }}
