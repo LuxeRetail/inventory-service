@@ -39,4 +39,15 @@ class CatalogValidationTest {
                 () -> service.reserve("order", "key", List.of(new OrderReservationService.Item("SKU", 1))));
         verifyNoInteractions(catalog);
     }
+    @Test void stockCanBeRemovedButNotAddedWhenTheCatalogRefusesTheSku() {
+        var repository = mock(InventoryRepository.class); var catalog = mock(ProductCatalog.class);
+        when(repository.locationExists("LOC")).thenReturn(true);
+        when(repository.findStock("SKU", "LOC")).thenReturn(Optional.of(
+                new com.luxeretail.inventory.model.Stock("SKU", "LOC", 3, 0, 1, java.time.Instant.now())));
+        when(repository.saveStock(any(), anyLong())).thenReturn(true);
+        doThrow(new IllegalStateException("archived")).when(catalog).requireStockable("SKU");
+        var service = new InventoryService(repository, catalog);
+        assertEquals(0, service.setStock("SKU", "LOC", 0, 1).onHandQty());
+        assertThrows(IllegalStateException.class, () -> service.setStock("SKU", "LOC", 4, 1));
+    }
 }

@@ -60,8 +60,11 @@ public class InventoryService {
         if (!repository.locationExists(locationId)) {
             throw new ResponseStatusException(NOT_FOUND, "Inventory location was not found.");
         }
-        catalog.requireStockable(sku);
         var current = repository.findStock(sku, locationId);
+        // Units left on an archived item must still be removable, so only adding stock asks the catalog.
+        if (current.isEmpty() || onHandQty > current.get().onHandQty()) {
+            catalog.requireStockable(sku);
+        }
         long version = current.map(Stock::version).orElse(0L);
         int reserved = current.map(Stock::reservedQty).orElse(0);
         if (version != expectedVersion || onHandQty < reserved) {
