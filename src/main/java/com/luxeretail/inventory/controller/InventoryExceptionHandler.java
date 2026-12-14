@@ -10,6 +10,11 @@ import software.amazon.awssdk.core.exception.SdkException;
 public class InventoryExceptionHandler {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(InventoryExceptionHandler.class);
 
+    @ExceptionHandler(com.luxeretail.inventory.service.LocationRemovalService.LocationInUseException.class)
+    public ProblemDetail locationInUse(RuntimeException refusal) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, refusal.getMessage());
+    }
+
     @ExceptionHandler(SdkException.class)
     public ProblemDetail storageUnavailable(SdkException failure) {
         log.warn("Inventory persistence unavailable: {}", failure.getClass().getSimpleName());

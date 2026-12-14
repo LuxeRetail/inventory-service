@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Size;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,6 +26,7 @@ import com.luxeretail.inventory.model.Location;
 import com.luxeretail.inventory.model.Reservation;
 import com.luxeretail.inventory.model.Stock;
 import com.luxeretail.inventory.service.InventoryService;
+import com.luxeretail.inventory.service.LocationRemovalService;
 import com.luxeretail.inventory.service.OrderReservationService;
 
 @RestController
@@ -34,7 +36,11 @@ public class InventoryController {
     private final InventoryService inventory;
     private final OrderReservationService orderReservations;
 
-    public InventoryController(InventoryService inventory, OrderReservationService orderReservations) {
+    private final LocationRemovalService removal;
+
+    public InventoryController(InventoryService inventory, OrderReservationService orderReservations,
+                               LocationRemovalService removal) {
+        this.removal = removal;
         this.inventory = inventory;
         this.orderReservations = orderReservations;
     }
@@ -86,6 +92,12 @@ public class InventoryController {
     public Location saveLocation(@PathVariable @Pattern(regexp = ID) String locationId,
                                  @Valid @RequestBody LocationRequest body) {
         return inventory.saveLocation(locationId, body.name(), body.countryCode(), body.timezone());
+    }
+
+    @DeleteMapping("/locations/{locationId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteLocation(@PathVariable @Pattern(regexp = ID) String locationId) {
+        removal.remove(locationId);
     }
 
     @GetMapping("/stock/{sku}/{locationId}")

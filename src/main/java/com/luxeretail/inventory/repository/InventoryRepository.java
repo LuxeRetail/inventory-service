@@ -57,6 +57,23 @@ public class InventoryRepository {
                 .toList();
     }
 
+    /** Removes an empty stock row; false if units were added or reserved meanwhile. */
+    public boolean deleteEmptyStock(String sku, String locationId) {
+        try {
+            client.deleteItem(delete -> delete.tableName(tables.stockTable())
+                    .key(Map.of("sku", text(sku), "location_id", text(locationId)))
+                    .conditionExpression("on_hand_qty = :zero AND reserved_qty = :zero")
+                    .expressionAttributeValues(Map.of(":zero", number(0))));
+            return true;
+        } catch (ConditionalCheckFailedException inUse) {
+            return false;
+        }
+    }
+
+    public void deleteLocation(String locationId) {
+        client.deleteItem(delete -> delete.tableName(tables.locationsTable()).key(Map.of("location_id", text(locationId))));
+    }
+
     private List<Map<String, AttributeValue>> scan(String table) {
         var items = new ArrayList<Map<String, AttributeValue>>();
         client.scanPaginator(request -> request.tableName(table)).items().forEach(items::add);
